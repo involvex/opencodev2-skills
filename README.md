@@ -20,3 +20,4 @@ bunx skills add involvex/opencodev2-skills -g
 | `opencode-v2-plugins` | Building or porting V2 plugins (server/TUI) |
 | `opencode-v2-plugins-gui` | Building OpenCode Desktop GUI plugins (`./gui-experimental`) with panels, commands, IPC, main process |
 | `opencode-v2-mobile` | Wiring phone/remote clients (auth, directories, forms, models) |
+| `opencode-rune-plugins` | Scaffolding OpenCode (Rune) desktop Luau plugin folders (`plugin.toml`, `init.luau`/`app.luau`, locales, `.luaurc`) |

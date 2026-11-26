@@ -1,0 +1,112 @@
+--!strict
+-- {{title}} (`{{id}}`): {{description}}
+
+local plugin = require("@opencode/plugin")
+local ui = require("@opencode/ui")
+{{requires}}
+local PANEL = "main"
+
+return plugin.defineWindow(function(ctx)
+    local I18n = ctx:GetService("I18n")
+    local Layout = ctx:GetService("Layout")
+    local Store = ctx:GetService("Store")
+    local Theme = ctx:GetService("Theme")
+    local Toast = ctx:GetService("Toast")
+
+    local showHint = Store:Value("show-hint", true)
+    -- One signal for every value the host cannot watch: fire it after the change, and put
+    -- `changed:Version()` in the memo version of anything that draws the value.
+    local changed = ctx:CreateSignal()
+    local count = 0
+
+    -- Plain Luau state carries across a hot reload: the host calls save on the old code and
+    -- load on the new one.
+    ctx:BindHotState(function()
+        return { count = count }
+    end, function(saved)
+        if type(saved) == "table" and type(saved.count) == "number" then
+            count = saved.count
+        end
+    end)
+{{setup}}
+    ctx:AddCommand({
+        id = "open",
+        title = I18n:T("command.open"),
+        description = I18n:T("command.open.description"),
+        keywords = "{{id}} panel open",
+        group = I18n:T("group"),
+        section = "session",
+        slash = { name = "{{slash}}" },
+        requiresSession = true,
+        run = function()
+            Layout:TogglePanel(PANEL)
+            return nil
+        end,
+    })
+
+    ctx:AddSetting({
+        id = "show-hint",
+        title = I18n:T("setting.show-hint.title"),
+        description = I18n:T("setting.show-hint.description"),
+        keywords = "{{id}} hint help",
+        render = function(view)
+            return view:Memo("{{id}}-setting", `{showHint:Get()}:{I18n:Locale().id}`, function()
+                return ui.switch({
+                    key = "{{id}}-show-hint",
+                    label = I18n:T("setting.show-hint.title"),
+                    checked = showHint:Get(),
+                    onChange = view:Handler(function(event)
+                        showHint:Set(event.checked == true)
+                        changed:Fire()
+                    end),
+                })
+            end)
+        end,
+    })
+
+    ctx:AddPanel({
+        id = PANEL,
+        title = I18n:T("panel.title"),
+        description = I18n:T("panel.description"),
+        icon = "{{icon}}",
+        order = 50,
+        mobile = { title = I18n:T("panel.title"), order = 50, kind = "tab", icon = "{{icon}}" },
+        render = function(view, props)
+            local version = `{changed:Version()}:{I18n:Locale().id}:{Theme:Current().id}:{props.sessionId}`
+            return view:Memo(`{{id}}-panel-{props.sessionId}`, version, function()
+                local children: { ui.Node } = {
+                    ui.text(I18n:T("panel.title"), { size = 15, weight = "semibold", color = "text-strong" }),
+                }
+                if showHint:Get() then
+                    table.insert(children, ui.text(I18n:T("panel.hint"), { size = 13, color = "text-weak" }))
+                end
+                table.insert(
+                    children,
+                    ui.row({ key = "{{id}}-actions", w = "full", gap = 8, align = "center" }, {
+                        ui.button({
+                            key = "{{id}}-increment",
+                            text = I18n:T("panel.action"),
+                            variant = "primary",
+                            size = "small",
+                            onPress = view:Handler(function()
+                                count += 1
+                                changed:Fire()
+                                Toast:Info(
+                                    I18n:T("toast.count", { count = count, formatted = format.int(count) })
+                                )
+                            end),
+                        }),
+                        ui.text(
+                            I18n:T("panel.count", { count = count, formatted = format.int(count) }),
+                            { size = 13, color = "text-weak" }
+                        ),
+                    })
+                )
+                return ui.col(
+                    { key = "{{id}}-root", w = "full", h = "full", fill = "bg-base", pad = 16, gap = 12 },
+                    children
+                )
+            end)
+        end,
+    })
+end)
