@@ -2,7 +2,7 @@
 /**
  * Scaffold an OpenCode (Rune) Luau plugin folder.
  *
- * A Rune plugin is a folder of `--!strict` Luau and a `plugin.toml`; nothing is compiled and
+ * A Rune plugin is a folder of CommonJS JavaScript and a `plugin.toml`; nothing is compiled and
  * saving a file reloads it. This writes the folder and nothing else: it never deletes files,
  * and it refuses to overwrite an existing plugin unless `--force` is passed.
  *
@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 
 const HERE = import.meta.dir;
 const TEMPLATES = resolve(HERE, "..", "assets", "templates");
-const DEFAULT_CONTRACT = "1.0";
+const DEFAULT_CONTRACT = "1.19";
 const DEFAULT_TYPES = "../types";
 
 export type ScaffoldOptions = {
@@ -102,7 +102,7 @@ Options:
   --types <path>      path from the plugin folder to types/ for .luaurc (default: ../types)
   --module <name>     also write <name>.luau (kebab-case module file)
   --app               also write app.luau (process-wide half)
-  --dialog            also write dialog.luau and register it from init.luau
+  --dialog            also write dialog.js and register it from init.js
   --icon              also write icons/icon.svg and use it for the panel
   --luaurc            also write .luaurc (standalone plugin folder)
   --force             overwrite generated files that already exist
@@ -307,12 +307,12 @@ export function buildPluginFiles(
   const schema = options.schema ?? detectSchema(dir, id);
   const icon = options.icon ? "icon" : "info";
   const requires = [
-    'local format = require("@self/format")',
-    options.dialog ? 'local dialog = require("@self/dialog")' : "",
+    'const format = require("./format");',
+    options.dialog ? 'const dialog = require("./dialog");' : "",
   ]
     .filter(Boolean)
     .join("\n");
-  const setup = options.dialog ? "    dialog.register(ctx)\n" : "";
+  const setup = options.dialog ? "  dialog(ctx);\n" : "";
 
   const files: Record<string, string> = {
     "plugin.toml": render("plugin.toml.tmpl", {
@@ -323,7 +323,7 @@ export function buildPluginFiles(
       version: tomlString(version),
       contract: tomlString(contract),
     }),
-    "init.luau": render("init.luau.tmpl", {
+    "init.js": render("init.js.tmpl", {
       id,
       title,
       description: oneLine(description),
@@ -332,20 +332,17 @@ export function buildPluginFiles(
       requires,
       setup,
     }),
-    "format.luau": render("format.luau.tmpl", { id, title }),
+    "format.js": render("format.js.tmpl", { id, title }),
     "locales/en.json": `${JSON.stringify(localeMessages(id, title, options.app === true, options.dialog === true), null, 2)}\n`,
   };
-  if (options.app) files["app.luau"] = render("app.luau.tmpl", { id, title });
+  if (options.app) files["app.js"] = render("app.js.tmpl", { id, title });
   if (options.dialog)
-    files["dialog.luau"] = render("dialog.luau.tmpl", { id, title, slash: id });
+    files["dialog.js"] = render("dialog.js.tmpl", { id, title, slash: id });
   if (options.module)
-    files[`${options.module}.luau`] = render("module.luau.tmpl", { id, title });
-  if (options.icon) files["icons/icon.svg"] = render("icon.svg.tmpl", {});
-  if (options.luaurc) {
-    files[".luaurc"] = render("luaurc.tmpl", {
-      typesPath: oneLine(options.types ?? DEFAULT_TYPES),
-    });
-  }
+    files[`${options.module}.js`] = render("format.js.tmpl", { id, title });
+  if (options.icon)
+    files["icons/icon.svg"] =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>\n`;
   return files;
 }
 
@@ -396,7 +393,8 @@ function nextSteps(result: ScaffoldResult): string[] {
       "  pwsh scripts/dev-fast.ps1      # or scripts/dev-fast.sh (hot reload with --plugin-hot)",
     );
     lines.push(
-      "  pwsh scripts/guardrails.ps1    # luau-lsp, selene and stylua over plugins/",
+      "  tsc --noEmit -p plugins/tsconfig.json   # allowJs + checkJs against plugins/opencode.d.ts",
+      "  pwsh scripts/guardrails.sh             # guardrails over plugins/",
     );
   }
   lines.push("Standalone plugin folder:");
@@ -409,7 +407,7 @@ function nextSteps(result: ScaffoldResult): string[] {
     "The first run of an installed plugin asks to trust its files (SHA-256); editing them asks again.",
   );
   lines.push(
-    "Saving a .luau file reloads it in a development build or with --plugin-hot.",
+    "Saving a .js file reloads it in a development build or with --plugin-hot.",
   );
   if (result.schema === "") {
     lines.push("");

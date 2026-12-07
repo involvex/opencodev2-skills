@@ -1,0 +1,16 @@
+// {{title}} dialog module.
+
+const plugin = require("@opencode/plugin");
+const ui = require("@opencode/ui");
+
+module.exports = function registerDialog(ctx) {
+  ctx.AddDialog({
+    id: "{{id}}-dialog",
+    title: "{{title}}",
+    size: "medium",
+    render: (view, props) => view.Memo("{{id}}-dialog", `${I18n?.Locale?.()?.id ?? ""}`, () =>
+      ui.col({ w: "full", pad: 16, gap: 12 }, [ui.text("{{title}}")])
+    ),
+    onDismiss: () => {},
+  });
+};

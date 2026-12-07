@@ -1,0 +1,32 @@
+// {{title}} app half (`{{id}}`): one instance per process, before any window half.
+// Put shared state, processes, server sources and menu bar items here.
+
+const plugin = require("@opencode/plugin");
+
+module.exports = plugin.defineApp((ctx) => {
+  const App = ctx.GetService("App");
+  const Contracts = ctx.GetService("Contracts");
+  const I18n = ctx.GetService("I18n");
+  const Toast = ctx.GetService("Toast");
+
+  const info = {
+    plugin: "{{id}}",
+    version: App.Version,
+    platform: App.Platform,
+  };
+
+  // Other plugins (and this plugin's window halves) can follow this with Contracts.Use.
+  Contracts.Provide("{{id}}", info);
+
+  ctx.AddMenubarItem({
+    menu: "help",
+    id: "about",
+    label: I18n.T("app.about"),
+    run: () => {
+      Toast.Info(I18n.T("app.about"), `{{title}} — OpenCode ${App.Version}`);
+    },
+  });
+
+  // Processes, sockets and files started here are released with the half.
+  ctx.Disposing.Connect(() => {});
+});

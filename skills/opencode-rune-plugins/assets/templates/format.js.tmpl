@@ -1,0 +1,10 @@
+// Number formatting shared by {{title}}'s modules. A peer module is required with
+// `./` from another module and with `@self/` from the entry file.
+
+module.exports = {
+  int(n) {
+    const digits = String(Math.floor(n));
+    const grouped = digits.split("").reverse().join("").replace(/(\d{3})/g, "$1,").split("").reverse().join("");
+    return grouped.replace(/^,/, "");
+  },
+};

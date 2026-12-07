@@ -1,181 +1,120 @@
-# Rune Plugin Patterns
+# Patterns (contract 1.19)
 
-Based on pinned samples: `session-stats`, `goal`, `workbench`, `wsl-lite` at `anomalyco/opencode-rune@987d4752ee0e9dbc289d30b0e92d97e3a8fd5e10`.
+CommonJS JavaScript (Psychoscript). Keep the conceptual checks; rename to
+`view.Memo`, `changed.Version()`, `Theme.Current().id`, `ui.each`.
 
-## 1. Basic window panel + command + setting
+## Panel pattern
 
-Use for: local UI state, a panel, a command, a setting. See `session-stats`.
+```js
+const plugin = require("@opencode/plugin");
+const ui = require("@opencode/ui");
 
-```luau
---!strict
-local plugin = require("@opencode/plugin")
-local ui = require("@opencode/ui")
+module.exports = plugin.defineWindow((ctx) => {
+  const Layout = ctx.GetService("Layout");
+  const changed = ctx.CreateSignal();
+  let title = "";
 
-return plugin.defineWindow(function(ctx)
-  local I18n = ctx:GetService("I18n")
-  local Layout = ctx:GetService("Layout")
-  local Store = ctx:GetService("Store")
-  local Theme = ctx:GetService("Theme")
+  ctx.AddCommand({
+    id: "open",
+    title: "My Plugin: Toggle panel",
+    bind: "mod+shift+s",
+    slash: { name: "stats" },
+    run: () => Layout.TogglePanel("main"),
+  });
 
-  local show = Store:Value("show-hint", true)
-  local changed = ctx:CreateSignal()
-  local count = 0
-
-  ctx:AddCommand({
-    id = "open",
-    title = I18n:T("command.open"),
-    section = "session",
-    slash = { name = "my-plugin" },
-    requiresSession = true,
-    run = function() Layout:TogglePanel("main") end,
-  })
-
-  ctx:AddSetting({
-    id = "show-hint",
-    title = I18n:T("setting.show-hint.title"),
-    render = function(view)
-      return view:Memo("s", `{show:Get()}:{I18n:Locale().id}`, function()
-        return ui.switch({
-          key = "show-hint",
-          checked = show:Get(),
-          onChange = view:Handler(function(ev)
-            show:Set(ev.checked == true)
-            changed:Fire()
-          end),
-        })
-      end)
-    end,
-  })
-
-  ctx:AddPanel({
-    id = "main",
-    title = I18n:T("panel.title"),
-    icon = "info",
-    render = function(view, props)
-      local v = `{changed:Version()}:{I18n:Locale().id}:{Theme:Current().id}:{props.sessionId}`
-      return view:Memo("p-" .. props.sessionId, v, function()
-        return ui.col({ w = "full", h = "full", fill = "bg-base", pad = 16, gap = 12 }, {
-          ui.text(I18n:T("panel.title"), { size = 15, weight = "semibold", color = "text-strong" }),
-        })
-      end)
-    end,
-  })
-end)
+  ctx.AddPanel({
+    id: "main",
+    title: "My Plugin",
+    render: (view, props) => view.Memo(
+      "panel",
+      `${props.sessionId}:${changed.Version()}:${ui.Theme?.Current?.() ?? ""}`,
+      () => ui.col({ w: "full", pad: 16, gap: 12, fill: "bg-base" }, [
+        ui.text(title || "Hello", { size: 12, color: "text-weak" }),
+      ])
+    ),
+  });
+});
 ```
 
-Checklist: `--!strict`; memo version includes theme/locale/session/signal; state update before `Fire()`; handler uses `view:Handler`; no yield in render.
+Checklist: CommonJS `require`/`module.exports`; memo version includes theme,
+locale, session id, signal version, local state; state update before `Fire()`;
+handler uses `view.Handler`; no yield in render; colors are token names or
+`ui.hex("#RRGGBB")`.
 
-## 2. Dialog module
+## App half pattern
 
-Use for: modal forms/details owned by the host overlay. See `session-stats/dialog.luau`.
+```js
+const plugin = require("@opencode/plugin");
 
-```luau
-local ui = require("@opencode/ui")
-local dialog = {}
-
-function dialog.register(ctx: WindowContext)
-  local Dialog = ctx:GetService("Dialog")
-  local I18n = ctx:GetService("I18n")
-  local name = ctx:CreateEditor("")
-
-  ctx:AddCommand({ id = "dialog", title = I18n:T("command.dialog"), run = function() Dialog:Open("main") end })
-
-  ctx:AddDialog({
-    id = "main",
-    size = "normal",
-    render = function(view)
-      return view:Memo("dlg", `{I18n:Locale().id}:{name:Version()}`, function()
-        return ui.col({ w = "full", gap = 12, pb = 16 }, {
-          ui.dialogHeader({ title = I18n:T("dialog.title"), description = I18n:T("dialog.description") }),
-          ui.col({ px = 16, gap = 12 }, {
-            ui.field({ key = "name", editor = name, label = I18n:T("dialog.name") }),
-            ui.row({ w = "full", justify = "end", gap = 8 }, {
-              ui.button({ key = "cancel", text = I18n:T("dialog.cancel"), variant = "ghost",
-                onPress = view:Handler(function() Dialog:Close() end) }),
-              ui.button({ key = "save", text = I18n:T("dialog.save"), variant = "primary",
-                disabled = name:Text() == "",
-                onPress = view:Handler(function() Dialog:Close() end) }),
-            }),
-          }),
-        })
-      end)
-    end,
-    onDismiss = function() name:SetText("") end,
-  })
-end
-
-return dialog
+module.exports = plugin.defineApp((ctx) => {
+  const App = ctx.GetService("App");
+  const Contracts = ctx.GetService("Contracts");
+  Contracts.Provide("my-plugin", { version: App.Version });
+  ctx.AddMenubarItem({ id: "open", label: "My Plugin", run: () => {} });
+  ctx.Disposing.Connect(() => { /* cleanup */ });
+});
 ```
 
-Use `ctx:CreateEditor` for host-owned text state. Reset editor in `onDismiss` if needed.
+Use for: process-wide state, contracts, menubar, processes. App half has no
+window UI services; keep it small; window halves consume contracts via
+`Contracts.Use("my-plugin")`.
 
-## 3. App half
+## Module pattern
 
-Use for: process-wide state, contracts, menubar, processes. See `workbench/app.luau`.
-
-```luau
---!strict
-local plugin = require("@opencode/plugin")
-
-return plugin.defineApp(function(ctx)
-  local App = ctx:GetService("App")
-  local Contracts = ctx:GetService("Contracts")
-  local I18n = ctx:GetService("I18n")
-  local Toast = ctx:GetService("Toast")
-
-  Contracts:Provide("my-plugin", { version = App.Version })
-
-  ctx:AddMenubarItem({
-    menu = "help",
-    id = "about",
-    label = I18n:T("app.about"),
-    run = function() Toast:Info(I18n:T("app.about")) end,
-  })
-
-  ctx.Disposing:Connect(function()
-    -- release processes/sockets/files you started
-  end)
-end)
+```js
+// format.js
+module.exports = {
+  int(n) { return String(Math.round(n)); },
+};
 ```
 
-App half has no window UI services. Keep it small; window halves consume contracts via `Contracts:Use<T>(id)`.
-
-## 4. Module splitting
-
-- `init.luau` / `app.luau` require modules with `@self/<module>`.
-- Child modules require siblings with `./<sibling>`.
-- Keep pure formatting/helpers in plain modules (easy to test/reuse).
-- Pass `ctx` or specific services into module `register/setup` functions; don't capture global host state.
-
-## 5. Hot reload state
-
-```luau
-local state = { count = 0 }
-ctx:BindHotState(function()
-  return { count = state.count }
-end, function(saved)
-  if type(saved) == "table" and type(saved.count) == "number" then
-    state.count = saved.count
-  end
-end)
+```js
+// init.js
+const format = require("./format");
 ```
 
-Only persist plain Luau data. Recreate signals/editors/services through ctx on reload.
+## Async work pattern
 
-## 6. Server/resource reads
+```js
+const Server = ctx.GetService("Server");
+const changed = ctx.CreateSignal();
 
-- In renders: `Server:Resource(...)` or resource-backed values; never yield.
-- In handlers/tasks: `*Async` methods are fine.
-- Gate expensive work; debounce signals where host APIs support it (see samples like `workbench`).
+Server.OnEvent("session.updated").Connect((event) => { changed.Fire(); });
 
-## 7. Stores
-
-Declare every store in `plugin.toml`:
-
-```toml
-[[stores]]
-name = "show-hint"
-scope = "global"
+function refresh(sessionId) {
+  task.spawn(async () => {
+    const res = await Server.RequestAsync("GET", `/api/session/${sessionId}`);
+    if (res.ok) changed.Fire();
+  });
+}
 ```
 
-Use `Store:Value("show-hint", true)` or `Store:SessionValue(sessionId, name, default)`. Declaration is documentation/search metadata; undeclared stores still exist in memory but are harder to review.
+Render callbacks must be synchronous; read cached data there via
+`Server.Resource`. `task.delay` and `await task.wait` cost no CPU while waiting.
+
+## State pattern
+
+| State | Use |
+|---|---|
+| Saved with the app, shared by every window | `Store.Value` / `Store.SessionValue` (declare under `[[stores]]`) |
+| Text the user types | `ctx.CreateEditor` with `ui.field` |
+| Plain JS objects | Locals in setup; `ctx.BindHotState` carries them across hot reload |
+
+## I18n pattern
+
+```js
+const I18n = ctx.GetService("I18n");
+ui.text(I18n.T("stats.title"));
+ui.text(I18n.T("calls", { count: calls.length }));
+ui.text(I18n.Number(cost, { style: "currency" }));
+```
+
+Catalog per language in `locales/<id>.json`, flat objects with `{{name}}`
+placeholders and CLDR plural forms (`key.one`, `key.other`).
+
+## Long lists
+
+Use `ui.virtualList` with 0-based indices (`0..count-1`), `renderRow`,
+`rowKey`, `rowVersions`, `scrollToIndex`. Heavy views are native nodes:
+`ui.terminalSurface`, `ui.browserSurface`, `ui.codeView`, `ui.diffView`,
+`ui.fileTree`, `ui.markdown`, `ui.genUi`.<|end|>
