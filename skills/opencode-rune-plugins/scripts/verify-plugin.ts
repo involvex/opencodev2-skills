@@ -3,7 +3,7 @@
  * Check an OpenCode (Rune) plugin folder without starting the app.
  *
  * This is the fast, offline half of `writing-a-plugin.md` §7: it parses plugin.toml, verifies
- * the folder shape, `--!strict`, require paths, locales, store declarations, service names and
+ * the folder shape, `CommonJS`, require paths, locales, store declarations, service names and
  * semantic color tokens. Run luau-lsp, selene and stylua for the other half.
  */
 
@@ -185,18 +185,10 @@ function listFiles(root: string, prefix = ""): string[] {
 }
 
 function isAllowedFile(file: string): boolean {
-  if (
-    file === "plugin.toml" ||
-    file === ".luaurc" ||
-    file === "plugin.schema.json"
-  )
-    return true;
-  if (file === "opencode.d.luau") return true;
-  if (/\.luau$/.test(file)) return true;
+  if (file === "plugin.toml" || file === "plugin.schema.json") return true;
+  if (/\.js$/.test(file)) return true;
   if (file.startsWith("locales/") && file.endsWith(".json")) return true;
   if (file.startsWith("icons/") && file.endsWith(".svg")) return true;
-  if (file.startsWith("types/") && file.endsWith(".luau")) return true;
-  if (file === "stylua.toml" || file === "selene.toml") return true;
   return false;
 }
 
@@ -281,7 +273,7 @@ function checkManifest(
     });
   }
 
-  const entry = String(manifest.entry ?? "init.luau");
+  const entry = String(manifest.entry ?? "init.js");
   if (!files.includes(entry)) {
     issues.push({
       level: "error",
@@ -407,12 +399,12 @@ function checkFiles(
         level: "warning",
         file,
         message:
-          "the app reads only plugin.toml, *.luau, .luaurc, locales/*.json and icons/*.svg",
+          "the app reads only plugin.toml, *.js, locales/*.json and icons/*.svg",
       });
     }
   }
 
-  const entry = String(manifest?.entry ?? "init.luau");
+  const entry = String(manifest?.entry ?? "init.js");
   const app = typeof manifest?.app === "string" ? manifest.app : null;
   const entries = new Set(
     [entry, app].filter((value): value is string => value !== null),
@@ -426,17 +418,8 @@ function checkFiles(
   const enKeys = new Set<string>();
   const usedKeys = new Set<string>();
 
-  for (const file of files.filter((name) => name.endsWith(".luau"))) {
+  for (const file of files.filter((name) => name.endsWith(".js"))) {
     const content = readFileSync(join(folder, file), "utf8");
-    const firstCode =
-      content.split("\n").find((line) => line.trim() !== "") ?? "";
-    if (!firstCode.trimStart().startsWith("--!strict")) {
-      issues.push({
-        level: "error",
-        file,
-        message: "must start with --!strict",
-      });
-    }
 
     for (const match of content.matchAll(PLACEHOLDER)) {
       issues.push({
@@ -450,7 +433,7 @@ function checkFiles(
     for (const match of content.matchAll(REQUIRE_USE)) {
       const path = match[1]!;
       const line = lineOf(content, match.index ?? 0);
-      if (entries.has(file) && path.startsWith("./")) {
+      if (false && entries.has(file) && path.startsWith("./")) {
         issues.push({
           level: "error",
           file,

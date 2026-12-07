@@ -1,0 +1,88 @@
+// {{title}} (`{{id}}`): {{description}}
+
+const plugin = require("@opencode/plugin");
+const ui = require("@opencode/ui");
+{{requires}}
+
+const PANEL = "main";
+
+module.exports = plugin.defineWindow((ctx) => {
+  const I18n = ctx.GetService("I18n");
+  const Layout = ctx.GetService("Layout");
+  const Store = ctx.GetService("Store");
+  const Theme = ctx.GetService("Theme");
+  const Toast = ctx.GetService("Toast");
+
+  const showHint = Store.Value("show-hint", true);
+  // One signal for every value the host cannot watch: fire it after the change,
+  // and put changed.Version() in the memo version of anything that draws the value.
+  const changed = ctx.CreateSignal();
+  let count = 0;
+
+  // Plain JS state carries across a hot reload: the host calls save on the old
+  // code and load on the new one.
+  ctx.BindHotState(() => ({ count }), (saved) => {
+    if (saved && typeof saved.count === "number") count = saved.count;
+  });
+{{setup}}
+  ctx.AddCommand({
+    id: "open",
+    title: I18n.T("command.open"),
+    description: I18n.T("command.open.description"),
+    keywords: "{{id}} panel open",
+    group: I18n.T("group"),
+    section: "session",
+    slash: { name: "{{slash}}" },
+    requiresSession: true,
+    run: () => { Layout.TogglePanel(PANEL); },
+  });
+
+  ctx.AddSetting({
+    id: "show-hint",
+    title: I18n.T("setting.show-hint.title"),
+    description: I18n.T("setting.show-hint.description"),
+    keywords: "{{id}} hint help",
+    render: (view) => view.Memo("{{id}}-setting", `${showHint.Get()}:${I18n.Locale().id}`, () =>
+      ui.switch({
+        key: "{{id}}-show-hint",
+        label: I18n.T("setting.show-hint.title"),
+        checked: showHint.Get(),
+        onChange: view.Handler((event) => {
+          showHint.Set(event.checked === true);
+          changed.Fire();
+        }),
+      })
+    ),
+  });
+
+  ctx.AddPanel({
+    id: PANEL,
+    title: I18n.T("panel.title"),
+    description: I18n.T("panel.description"),
+    icon: "{{icon}}",
+    order: 50,
+    mobile: { title: I18n.T("panel.title"), order: 50, kind: "tab", icon: "{{icon}}" },
+    render: (view, props) => {
+      const version = `${changed.Version()}:${I18n.Locale().id}:${Theme.Current().id}:${props.sessionId}`;
+      return view.Memo(`{{id}}-panel-${props.sessionId}`, version, () => {
+        const children = [ui.text(I18n.T("panel.title"), { size: 15, weight: "semibold", color: "text-strong" })];
+        if (showHint.Get()) children.push(ui.text(I18n.T("panel.hint"), { size: 13, color: "text-weak" }));
+        children.push(ui.row({ key: "{{id}}-actions", w: "full", gap: 8, align: "center" }, [
+          ui.button({
+            key: "{{id}}-increment",
+            text: I18n.T("panel.action"),
+            variant: "primary",
+            size: "small",
+            onPress: view.Handler(() => {
+              count += 1;
+              changed.Fire();
+              Toast.Info(I18n.T("toast.count", { count, formatted: format.int(count) }));
+            }),
+          }),
+          ui.text(I18n.T("panel.count", { count, formatted: format.int(count) }), { size: 13, color: "text-weak" }),
+        ]));
+        return ui.col({ key: "{{id}}-root", w: "full", h: "full", fill: "bg-base", pad: 16, gap: 12 }, children);
+      });
+    },
+  });
+});
