@@ -25,7 +25,7 @@ bunx skills add involvex/opencodev2-skills -g
 | `opencode-v2-sdk` | Embedding OpenCode in your own app (`@opencode/sdk`) |
 | `opencode-v2-client` | Connecting to a running server (`@opencode/client`) |
 | `opencode-v2-mobile` | Wiring phone/remote clients (auth, directories, forms, models) |
-| `opencode-rune-plugins` | Scaffolding OpenCode (Rune) desktop plugins (contract 1.19) |
+| `opencode-rune-plugins` | Scaffolding OpenCode (Rune) desktop plugins (contract 1.22) |
 
 ## Verification
 

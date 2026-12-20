@@ -61,6 +61,9 @@ module.exports = plugin.defineWindow((ctx) => {
     description: I18n.T("panel.description"),
     icon: "{{icon}}",
     order: 50,
+    // Hide the auto launcher row when a same-titled session.panel menu item
+    // already launches the panel; otherwise the picker lists both.
+    launcher: false,
     mobile: { title: I18n.T("panel.title"), order: 50, kind: "tab", icon: "{{icon}}" },
     render: (view, props) => {
       const version = `${changed.Version()}:${I18n.Locale().id}:${Theme.Current().id}:${props.sessionId}`;

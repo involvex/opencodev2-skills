@@ -6,7 +6,7 @@
  * saving a file reloads it. This writes the folder and nothing else: it never deletes files,
  * and it refuses to overwrite an existing plugin unless `--force` is passed.
  *
- * Docs: https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md
+ * Docs: https://github.com/anomalyco/opencode/blob/dev/packages/desktop/docs/writing-a-plugin.md
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 
 const HERE = import.meta.dir;
 const TEMPLATES = resolve(HERE, "..", "assets", "templates");
-const DEFAULT_CONTRACT = "1.19";
+const DEFAULT_CONTRACT = "1.22";
 const DEFAULT_TYPES = "../types";
 
 export type ScaffoldOptions = {
@@ -96,8 +96,8 @@ Options:
   --title <text>      display name (default: the id in Title Case)
   --description <s>   one sentence about the plugin
   --version <semver>  the plugin's own version (default: 0.1.0)
-  --contract <1.0>    contract the plugin targets (default: 1.0)
-  --dir <path>        folder to create the plugin in (default: ./plugins)
+  --contract <1.22>   contract the plugin targets (default: 1.22)
+  --dir <path>        folder to create the plugin in (default: ./plugins; in-repo: packages/desktop/plugins)
   --schema <path>     value after "#:schema "; "" omits it (default: detected)
   --types <path>      path from the plugin folder to types/ for .luaurc (default: ../types)
   --module <name>     also write <name>.luau (kebab-case module file)
@@ -388,7 +388,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 function nextSteps(result: ScaffoldResult): string[] {
   const lines: string[] = [];
   if (result.repoMode) {
-    lines.push("Inside the opencode-rune checkout:");
+    lines.push("Inside the opencode checkout (packages/desktop/):");
     lines.push(
       "  pwsh scripts/dev-fast.ps1      # or scripts/dev-fast.sh (hot reload with --plugin-hot)",
     );

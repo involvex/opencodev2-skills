@@ -1,4 +1,4 @@
-# Patterns (contract 1.19)
+# Patterns (contract 1.22)
 
 CommonJS JavaScript (Psychoscript). Keep the conceptual checks; rename to
 `view.Memo`, `changed.Version()`, `Theme.Current().id`, `ui.each`.

@@ -5,6 +5,10 @@ description: Build OpenCode Desktop GUI plugins with @opencode/plugin/gui. Use w
 
 # OpenCode V2 GUI Plugins (Desktop)
 
+> Legacy Electron path. The Rust desktop (Rune) takes plain-JS plugins from a
+> `gui/` folder (see `opencode-rune-plugins`); this skill covers the old
+> Electron `gui-experimental` bundle only.
+
 Docs: https://opencode.ai/docs/build/plugins/gui. GUI plugins are experimental
 (`gui-experimental`). They can ship alongside server/TUI parts in one package.
 
@@ -302,7 +306,8 @@ return if `ctx.signal` aborted.
 ## Related skills
 
 `opencode-v2-plugins` (Promise server API), `opencode-v2-plugins-tui`,
-`opencode-v2-plugins-effect`, `opencode-v2-rpc`, `opencode-v2-client`.
+`opencode-v2-plugins-effect`, `opencode-v2-rpc`, `opencode-v2-client`,
+`opencode-rune-plugins` (Rust desktop `gui/` plugins — prefer for new desktop UI).
 
 Suggested next steps:
 - Run `vite build --watch` against a local dir and verify in the desktop app.

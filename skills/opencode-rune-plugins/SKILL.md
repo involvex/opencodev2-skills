@@ -5,10 +5,14 @@ description: Scaffold OpenCode (Rune) desktop plugins. Use when creating or edit
 
 # OpenCode Rune Plugins
 
-Pinned docs (contract 1.19, commit `f52088d164309f2898473f490c4baec637c50bca`):
-- [writing-a-plugin.md](https://github.com/anomalyco/opencode-rune/blob/f52088d164309f2898473f490c4baec637c50bca/crates/opencode-plugin-spec/docs/writing-a-plugin.md)
-- [api.md](https://github.com/anomalyco/opencode-rune/blob/f52088d164309f2898473f490c4baec637c50bca/crates/opencode-plugin-spec/docs/api.md)
-- [plugin.schema.json](https://github.com/anomalyco/opencode-rune/blob/f52088d164309f2898473f490c4baec637c50bca/plugins/plugin.schema.json)
+Pinned docs (contract 1.22, commit `242d0cba90122855e33fcce70f108d32556b506c`):
+- [writing-a-plugin.md](https://github.com/anomalyco/opencode/blob/242d0cba90122855e33fcce70f108d32556b506c/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md)
+- [api.md](https://github.com/anomalyco/opencode/blob/242d0cba90122855e33fcce70f108d32556b506c/packages/desktop/crates/opencode-plugin-spec/docs/api.md)
+- [plugin.schema.json](https://github.com/anomalyco/opencode/blob/242d0cba90122855e33fcce70f108d32556b506c/packages/desktop/plugins/plugin.schema.json)
+
+Upstream moved from `anomalyco/opencode-rune` to
+[`anomalyco/opencode`](https://github.com/anomalyco/opencode) (`dev` branch,
+`packages/desktop/`). Old `opencode-rune` links are stale.
 
 A Rune plugin is a folder of CommonJS JavaScript (Psychoscript) and a `plugin.toml`.
 There is nothing to compile: the app loads the source directly, and saving a file
@@ -21,8 +25,8 @@ Use the bundled generator (Bun). It refuses to overwrite existing generated file
 unless `--force`.
 
 ```bash
-# In-repo plugin (plugins/<id>/)
-bun skills/opencode-rune-plugins/scripts/new-plugin.ts my-plugin --dir plugins
+# In-repo plugin (packages/desktop/plugins/<id>/)
+bun skills/opencode-rune-plugins/scripts/new-plugin.ts my-plugin --dir packages/desktop/plugins
 
 # Standalone plugin folder
 bun skills/opencode-rune-plugins/scripts/new-plugin.ts my-plugin --dir ~/opencode-plugins
@@ -34,7 +38,7 @@ bun skills/opencode-rune-plugins/scripts/new-plugin.ts my-plugin --app --dialog 
 bun skills/opencode-rune-plugins/scripts/new-plugin.ts my-plugin --print
 ```
 
-Options: `--title`, `--description`, `--version`, `--contract` (default `1.19`),
+Options: `--title`, `--description`, `--version`, `--contract` (default `1.22`),
 `--dir`, `--schema`, `--app`, `--dialog`, `--icon`, `--module`, `--force`,
 `--print/--dry-run`, `--json`.
 
@@ -50,7 +54,7 @@ service names, contribution names, store declarations, color tokens, locale keys
 and memo versions. It does **not** replace the host checks:
 
 ```bash
-# inside opencode-rune checkout
+# inside opencode checkout (packages/desktop/)
 pwsh scripts/guardrails.ps1    # or scripts/guardrails.sh
 # tsc --noEmit -p plugins/tsconfig.json  (allowJs + checkJs against plugins/opencode.d.ts)
 ```
@@ -91,7 +95,8 @@ const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
 module.exports = plugin.defineWindow((ctx) => {
-  const { Server, I18n } = ctx.services;
+  const Server = ctx.GetService("Server");
+  const I18n = ctx.GetService("I18n");
   // ...contributions...
 });
 ```
@@ -126,6 +131,16 @@ module.exports = plugin.defineWindow((ctx) => {
   `markdown-quote`, `markdown-code`) are available with fallbacks.
 - **IDs.** Plugin id is lowercase kebab-case (`^[a-z][a-z0-9-]{0,63}$`).
   Commands publish as `<plugin>.<id>`. Contribution ids are namespaced by plugin.
+- **Trust & capabilities.** Third-party installed and package plugins are
+  default-deny: declare privileged APIs in `plugin.toml`
+  (`capabilities = ["network", ...]`); undeclared privileged calls fail closed.
+  Built-in admin APIs stay reserved for built-in plugins.
+- **Plugin options.** `ctx.options` exposes the user's configured options for
+  the plugin from `opencode.json` as a frozen read-only object (or `{}`).
+- **No duplicate launcher rows.** A panel plus a same-titled `session.panel`
+  menu item lists the plugin twice in the + / new-tab picker. Set
+  `launcher: false` on `AddPanel` (like built-in terminal) so the menu item
+  is the single launcher row.
 
 ## Versioning
 
@@ -162,4 +177,4 @@ the plugin in place in a development build, or in any build started with
 Suggested next steps:
 - Scaffold with `bun skills/opencode-rune-plugins/scripts/new-plugin.ts <id>`.
 - Run the verifier, then `tsc --noEmit -p plugins/tsconfig.json` and
-  `scripts/guardrails.sh` in the opencode-rune checkout.
+  `scripts/guardrails.sh` in the opencode checkout (`packages/desktop/`).

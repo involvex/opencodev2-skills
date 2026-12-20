@@ -50,6 +50,10 @@ for (const f of files) {
       errors.push(`${rel}: Rune skill still references init.luau`);
     if (/contract 1\.11/.test(text))
       errors.push(`${rel}: Rune skill still pinned to contract 1.11`);
+    if (/github\.com\/anomalyco\/opencode-rune/.test(text))
+      errors.push(`${rel}: Rune skill still links the old opencode-rune repo`);
+    if (/contract 1\.19/.test(text))
+      errors.push(`${rel}: Rune skill still pinned to contract 1.19`);
   }
 }
 
@@ -66,7 +70,7 @@ for (const dir of skillDirs) {
     errors.push(`skills/${dir}: missing SKILL.md`);
     continue;
   }
-  const m = content.match(/^---\n([\s\S]*?)\n---/);
+  const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) {
     errors.push(`skills/${dir}/SKILL.md: missing frontmatter`);
     continue;

@@ -1,8 +1,8 @@
-# API cheatsheet (contract 1.19)
+# API cheatsheet (contract 1.22)
 
-Pinned to `anomalyco/opencode-rune@f52088d164309f2898473f490c4baec637c50bca`
-(contract 1.19). Distilled index; read the full
-[api.md](https://github.com/anomalyco/opencode-rune/blob/f52088d164309f2898473f490c4baec637c50bca/crates/opencode-plugin-spec/docs/api.md)
+Pinned to `anomalyco/opencode@242d0cba90122855e33fcce70f108d32556b506c`
+(`dev`, contract 1.22). Distilled index; read the full
+[api.md](https://github.com/anomalyco/opencode/blob/242d0cba90122855e33fcce70f108d32556b506c/packages/desktop/docs/api.md)
 for complete prop tables.
 
 ## Modules

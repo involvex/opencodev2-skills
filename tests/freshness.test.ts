@@ -23,5 +23,11 @@ describe("freshness checker invariants", () => {
     expect(/--!strict/.test("--!strict")).toBe(true);
     expect(/init\.luau/.test("init.luau")).toBe(true);
     expect(/contract 1\.11/.test("contract 1.11")).toBe(true);
+    expect(
+      /github\.com\/anomalyco\/opencode-rune/.test(
+        "https://github.com/anomalyco/opencode-rune/blob/dev/x",
+      ),
+    ).toBe(true);
+    expect(/contract 1\.19/.test("contract 1.19")).toBe(true);
   });
 });
